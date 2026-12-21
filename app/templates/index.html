@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cartoon Video Factory</title>
+  <style>
+    :root{font-family:Inter,system-ui,sans-serif;color:#182230;background:#f5f7fb}
+    body{max-width:1100px;margin:36px auto;padding:0 18px}
+    header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+    h1{margin:0;font-size:28px} .muted{color:#64748b}
+    .panel{background:#fff;border:1px solid #e3e8ef;border-radius:14px;padding:20px;margin:20px 0}
+    label{display:block;font-weight:600;margin:10px 0 6px}
+    input,textarea{box-sizing:border-box;width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}
+    textarea{min-height:90px} button{background:#263b80;color:white;border:0;padding:11px 16px;border-radius:8px;font-weight:600;cursor:pointer}
+    button.secondary{background:#e8edf7;color:#24345f}
+    table{width:100%;border-collapse:collapse} th,td{text-align:left;padding:12px 8px;border-bottom:1px solid #edf0f4;vertical-align:top}
+    code{background:#f1f5f9;padding:3px 6px;border-radius:5px}.status{font-weight:600}
+    @media(max-width:650px){table{font-size:13px}.hide-mobile{display:none}}
+  </style>
+</head>
+<body>
+<header><div><h1>Cartoon Video Factory</h1><div class="muted">Original short-form animation workflow</div></div><div class="muted">Demo mode: <strong>{{ "ON" if demo_mode else "OFF" }}</strong></div></header>
+<section class="panel">
+  <h2>Create a story job</h2>
+  <p class="muted">Create jobs and test the workflow without triggering paid AI calls.</p>
+  <form id="job-form">
+    <label for="title">Video title</label><input id="title" value="The Great Banana Mix-Up" maxlength="200" required>
+    <label for="concept">Story concept</label><textarea id="concept" required minlength="5">A clever turtle tries to help a clumsy panda organise a fruit stall, but one rolling banana causes a harmless chain reaction.</textarea>
+    <p><button type="submit">Create job</button></p>
+    <div id="message" class="muted" role="status"></div>
+  </form>
+</section>
+<section class="panel">
+  <h2>Recent jobs</h2>
+  {% if jobs %}
+  <table><thead><tr><th>ID</th><th>Title</th><th>Status</th><th class="hide-mobile">Provider / Cost</th><th>Action</th></tr></thead><tbody>
+  {% for job in jobs %}
+  <tr><td>#{{job.id}}</td><td>{{job.title}}</td><td class="status">{{job.status}}</td><td class="hide-mobile">{{job.provider}} / ₹{{job.estimated_cost_inr}}</td><td><button class="secondary" onclick="runJob({{job.id}})">Run demo</button></td></tr>
+  {% endfor %}
+  </tbody></table>
+  {% else %}<p class="muted">No jobs yet. Create your first story above.</p>{% endif %}
+</section>
+<script>
+const form=document.getElementById('job-form');
+form.addEventListener('submit',async e=>{
+  e.preventDefault(); const msg=document.getElementById('message'); msg.textContent='Creating…';
+  try{
+    const r=await fetch('/api/jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:document.getElementById('title').value,concept:document.getElementById('concept').value})});
+    if(!r.ok) throw new Error((await r.json()).detail||'Could not create job');
+    const job=await r.json(); msg.textContent='Created job #'+job.id+'. Refreshing…'; location.reload();
+  }catch(err){msg.textContent=err.message;}
+});
+async function runJob(id){
+  try{const r=await fetch('/api/jobs/'+id+'/run',{method:'POST'});if(!r.ok)throw new Error((await r.json()).detail||'Run failed');location.reload();}
+  catch(err){alert(err.message);}
+}
+</script>
+</body></html>
